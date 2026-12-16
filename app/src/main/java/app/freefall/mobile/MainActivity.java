@@ -1,0 +1,41 @@
+package app.freefall.mobile;
+import android.app.Activity;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.widget.*;
+import android.view.ViewGroup;
+import org.json.*;
+import java.net.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+ EditText key, prompt, model; TextView output; Button send;
+ @Override public void onCreate(Bundle state) {
+ super.onCreate(state);
+ LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(32,48,32,32); root.setBackgroundColor(0xff111318);
+ TextView title=new TextView(this); title.setText("Freefall"); title.setTextSize(34); title.setTextColor(Color.WHITE); root.addView(title);
+ TextView subtitle=new TextView(this); subtitle.setText("Gemini • Conversation prototype"); subtitle.setTextColor(0xffaab0c0); root.addView(subtitle);
+ key=new EditText(this); key.setHint("Gemini API key (session only)"); key.setInputType(129); root.addView(key);
+ model=new EditText(this); model.setText("gemini-2.5-flash"); model.setHint("Gemini model"); root.addView(model);
+ prompt=new EditText(this); prompt.setHint("Ask anything"); root.addView(prompt);
+ send=new Button(this); send.setText("Ask Gemini"); root.addView(send);
+ output=new TextView(this); output.setTextColor(Color.WHITE); output.setTextSize(16);
+ ScrollView scroll=new ScrollView(this); scroll.addView(output); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+ setContentView(root);
+ send.setOnClickListener(v->{String k=key.getText().toString().trim(), p=prompt.getText().toString().trim(), m=model.getText().toString().trim();
+ if(k.isEmpty()||p.isEmpty()||!m.matches("[A-Za-z0-9._-]+")){output.setText("Enter a key, valid model and prompt.");return;}
+ send.setEnabled(false); output.setText("Thinking…");
+ new Thread(()->{String answer; HttpURLConnection c=null; try{
+ c=(HttpURLConnection)new URL("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent").openConnection();
+ c.setRequestMethod("POST"); c.setConnectTimeout(20000); c.setReadTimeout(60000); c.setDoOutput(true); c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("x-goog-api-key",k);
+ JSONObject body=new JSONObject().put("contents",new JSONArray().put(new JSONObject().put("parts",new JSONArray().put(new JSONObject().put("text",p)))));
+ try(OutputStream os=c.getOutputStream()){os.write(body.toString().getBytes(StandardCharsets.UTF_8));}
+ int status=c.getResponseCode(); if(status!=200) throw new IOException("Gemini HTTP "+status);
+ StringBuilder b=new StringBuilder(); try(BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){String line;while((line=reader.readLine())!=null)b.append(line);}
+ JSONArray parts=new JSONObject(b.toString()).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+ StringBuilder result=new StringBuilder(); for(int i=0;i<parts.length();i++)result.append(parts.getJSONObject(i).optString("text")); answer=result.toString();
+ }catch(Exception e){answer="Request failed. Check API key, model availability, quota and connection. "+e.getClass().getSimpleName();}finally{if(c!=null)c.disconnect();}
+ final String a=answer; runOnUiThread(()->{output.setText(a);send.setEnabled(true);});}).start();});
+ }
+}
