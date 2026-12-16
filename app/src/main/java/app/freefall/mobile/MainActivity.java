@@ -13,14 +13,16 @@ public class MainActivity extends Activity {
  EditText key, prompt, model; TextView output; Button send;
  @Override public void onCreate(Bundle state) {
  super.onCreate(state);
- LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(32,48,32,32); root.setBackgroundColor(0xff111318);
- TextView title=new TextView(this); title.setText("Freefall"); title.setTextSize(34); title.setTextColor(Color.WHITE); root.addView(title);
- TextView subtitle=new TextView(this); subtitle.setText("Gemini • Conversation prototype"); subtitle.setTextColor(0xffaab0c0); root.addView(subtitle);
- key=new EditText(this); key.setHint("Gemini API key (session only)"); key.setInputType(129); root.addView(key);
- model=new EditText(this); model.setText("gemini-2.5-flash"); model.setHint("Gemini model"); root.addView(model);
- prompt=new EditText(this); prompt.setHint("Ask anything"); root.addView(prompt);
- send=new Button(this); send.setText("Ask Gemini"); root.addView(send);
- output=new TextView(this); output.setTextColor(Color.WHITE); output.setTextSize(16);
+ FreefallTheme theme=new FreefallTheme(this);
+ LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(32,48,32,32); root.setBackgroundColor(theme.sunken);
+ TextView title=new TextView(this); title.setText("Freefall"); title.setTextSize(34); title.setTextColor(theme.ink); root.addView(title);
+ TextView buddy=new TextView(this); buddy.setText("●"); buddy.setGravity(17); buddy.setTextColor(Color.WHITE); buddy.setContentDescription("Freefall companion"); float density=getResources().getDisplayMetrics().density; buddy.setBackground(theme.buddy(density)); root.addView(buddy,new LinearLayout.LayoutParams((int)(28*density),(int)(28*density))); android.animation.ObjectAnimator breath=android.animation.ObjectAnimator.ofFloat(buddy,"alpha",1f,.65f,1f); breath.setDuration(FreefallTheme.BREATH_MS); breath.setRepeatCount(-1); breath.start();
+ TextView subtitle=new TextView(this); subtitle.setText("Gemini • Conversation prototype"); subtitle.setTextColor(theme.ink2); root.addView(subtitle);
+ key=new EditText(this); key.setHint("Gemini API key (session only)"); key.setInputType(129); key.setTextColor(theme.ink); key.setHintTextColor(theme.ink2); key.setSaveEnabled(false); root.addView(key);
+ model=new EditText(this); model.setText("gemini-2.5-flash"); model.setHint("Gemini model"); model.setTextColor(theme.ink); model.setHintTextColor(theme.ink2); root.addView(model);
+ prompt=new EditText(this); prompt.setHint("Ask anything"); prompt.setTextColor(theme.ink); prompt.setHintTextColor(theme.ink2); root.addView(prompt);
+ send=new Button(this); send.setText("Ask Gemini"); send.setBackgroundTintList(android.content.res.ColorStateList.valueOf(theme.canopy)); send.setTextColor(Color.WHITE); root.addView(send);
+ output=new TextView(this); output.setTextColor(theme.ink); output.setTextSize(16);
  ScrollView scroll=new ScrollView(this); scroll.addView(output); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
  setContentView(root);
  send.setOnClickListener(v->{String k=key.getText().toString().trim(), p=prompt.getText().toString().trim(), m=model.getText().toString().trim();
